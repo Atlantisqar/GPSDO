@@ -160,7 +160,7 @@ module gpsdo_top (
 
     digital_pps_gen #(
         .FRAC_BITS(16),
-        .PULSE_WIDTH_CLKS(100000),
+        .PULSE_WIDTH_CLKS(10000000),
         .FIXED_DELAY_CLKS(20),
         .PHASE_SLEW_SHIFT(4),
         .PHASE_TRIM_IIR_SHIFT(2),
