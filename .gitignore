@@ -1,0 +1,16 @@
+# Quartus build databases and caches
+/db/
+/incremental_db/
+/greybox_tmp/
+
+# Quartus build outputs
+/output_files/
+/rtl/output_files/
+
+# Generated programming/reports at repo root
+/output_file.jic
+/output_file.map
+/PLLJ_PLLSPE_INFO.txt
+
+# Ignore empty legacy placeholder in repo root
+/pll.qip
