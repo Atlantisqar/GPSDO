@@ -1,12 +1,14 @@
 `timescale 1ns/1ps
 
 module gpsdo_ctrl_fsm #(
-    parameter integer CLK_HZ = 100000000
+    parameter integer CLK_HZ = 100000000,
+    parameter integer HOLD_RELOCK_VALID_EDGES = 4
 )(
     input  wire clk,
     input  wire rst,
     input  wire gps_valid,
     input  wire gps_pps_alive,
+    input  wire gps_pps_rise,
     input  wire filter_locked,
     input  wire quality_bad,
     output reg  holdover_en,
@@ -29,6 +31,7 @@ module gpsdo_ctrl_fsm #(
     reg        locked_once_r;
     reg [31:0] hold_blink_cnt;
     reg        hold_led2_r;
+    reg [15:0] hold_relock_cnt;
     wire       gps_ok;
 
     assign gps_ok = gps_valid && gps_pps_alive && !quality_bad;
@@ -40,15 +43,18 @@ module gpsdo_ctrl_fsm #(
         if (rst) begin
             state          <= ST_COLD;
             locked_once_r  <= 1'b0;
+            hold_relock_cnt <= 16'd0;
         end else begin
             case (state)
                 ST_COLD: begin
+                    hold_relock_cnt <= 16'd0;
                     if (gps_valid && gps_pps_alive) begin
                         state <= ST_MEAS;
                     end
                 end
 
                 ST_MEAS: begin
+                    hold_relock_cnt <= 16'd0;
                     if (!gps_valid || !gps_pps_alive || quality_bad) begin
                         if (locked_once_r) begin
                             state <= ST_HOLD;
@@ -62,19 +68,35 @@ module gpsdo_ctrl_fsm #(
                 end
 
                 ST_TRACK: begin
+                    hold_relock_cnt <= 16'd0;
                     if (!gps_valid || !gps_pps_alive || quality_bad) begin
                         state <= ST_HOLD;
                     end
                 end
 
                 ST_HOLD: begin
-                    if (gps_ok) begin
-                        state <= ST_MEAS;
+                    if (HOLD_RELOCK_VALID_EDGES <= 1) begin
+                        if (gps_ok) begin
+                            hold_relock_cnt <= 16'd0;
+                            state <= ST_MEAS;
+                        end else begin
+                            hold_relock_cnt <= 16'd0;
+                        end
+                    end else if (!gps_ok) begin
+                        hold_relock_cnt <= 16'd0;
+                    end else if (gps_pps_rise) begin
+                        if (hold_relock_cnt >= (HOLD_RELOCK_VALID_EDGES - 1)) begin
+                            hold_relock_cnt <= 16'd0;
+                            state <= ST_MEAS;
+                        end else begin
+                            hold_relock_cnt <= hold_relock_cnt + 16'd1;
+                        end
                     end
                 end
 
                 default: begin
                     state <= ST_COLD;
+                    hold_relock_cnt <= 16'd0;
                 end
             endcase
         end

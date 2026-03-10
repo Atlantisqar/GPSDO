@@ -37,6 +37,7 @@
 | `tick_smoother` | `LOCK_UPDATES` | `16` | 锁定所需更新次数 |
 | `tick_smoother` | `INIT_TICKS` | `0x05F5E0F6` | 秒长初值 |
 | `gpsdo_ctrl_fsm` | `CLK_HZ` | `100000000` | LED2 闪烁计数 |
+| `gpsdo_ctrl_fsm` | `HOLD_RELOCK_VALID_EDGES` | `4` | HOLD->MEAS 连续有效 PPS 边沿数 |
 | `digital_pps_gen` | `FRAC_BITS` | `16` | 与 smooth 小数位一致 |
 | `digital_pps_gen` | `PULSE_WIDTH_CLKS` | `100000` | 输出脉宽（1ms） |
 | `digital_pps_gen` | `FIXED_DELAY_CLKS` | `20` | 硬同步固定延时（200ns） |
@@ -169,6 +170,13 @@
 - 用途：LED2 闪烁节拍
 - 当前 HOLD 下 LED2 2Hz 闪烁（active-low）
 
+### `HOLD_RELOCK_VALID_EDGES`
+- 用途：从 `ST_HOLD` 恢复到 `ST_MEAS` 的重锁门槛
+- 规则：必须满足 `gps_ok` 且累计到连续 `N` 个有效 `gps_pps_rise` 才允许退出 HOLD
+- 当前：`4`（约 4 秒确认窗口）
+- 调大：抗抖更强，不易误恢复
+- 调小：恢复更快，但可能在弱信号下反复抖动
+
 ## 4. 典型调参方案
 
 ## 4.1 目标：更快进入可用状态（冷启动更快）
@@ -209,6 +217,7 @@
 - `THR_TRACK_TICKS: 160 -> 200~300`
 - `MAX_REJECT_STREAK: 4 -> 6~8`
 - `EXPECT_IIR_SHIFT: 3 -> 4`
+- `HOLD_RELOCK_VALID_EDGES: 4 -> 6~10`
 
 代价：对异常样本容忍更高。
 
@@ -232,4 +241,3 @@
 - `interval_ticks_raw` 波动大但 `interval_ticks` 稳定，说明门控有效
 - `state_code` 频繁在 TRACK/HOLD 跳变，先调门控与失锁窗口
 - `current_target_ticks` 断续大跳，优先收敛 `PHASE_TRIM_LIMIT` 与相位环参数
-

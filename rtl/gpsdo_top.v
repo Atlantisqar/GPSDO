@@ -141,12 +141,14 @@ module gpsdo_top (
     );
 
     gpsdo_ctrl_fsm #(
-        .CLK_HZ(100000000)
+        .CLK_HZ(100000000),
+        .HOLD_RELOCK_VALID_EDGES(4)
     ) u_gpsdo_ctrl_fsm (
         .clk(clk_sys),
         .rst(rst_sys),
         .gps_valid(gps_valid),
         .gps_pps_alive(gps_pps_alive),
+        .gps_pps_rise(gps_pps_rise),
         .filter_locked(filter_locked),
         .quality_bad(quality_bad),
         .holdover_en(holdover_en),
