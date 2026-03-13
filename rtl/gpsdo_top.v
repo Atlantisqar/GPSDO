@@ -11,7 +11,7 @@ module gpsdo_top (
     output wire SMA_SEND
 );
 
-    localparam [31:0] INIT_TICKS_DEFAULT = 32'h05F5E0F6;
+    localparam [31:0] INIT_TICKS_DEFAULT = 32'h05F5E0FB;
 
     wire clk_sys;
     wire pll_locked;
